@@ -118,6 +118,12 @@ All commands should be run from the skill directory (`~/.claude/skills/plaud-api
 | Download to path | `python3 plaud_client.py download <file_id> -o output.mp3` |
 | Download all files | `python3 plaud_client.py download-all -o ./recordings` |
 | Get file tags/folders | `python3 plaud_client.py tags` |
+| Transcribe a file | `python3 plaud_client.py transcribe <file_id>` |
+| Transcribe with options | `python3 plaud_client.py transcribe <file_id> --language ru --llm claude-sonnet-4.6` |
+| Transcribe all untranscribed | `python3 plaud_client.py transcribe-all` |
+| Transcribe-all dry run | `python3 plaud_client.py transcribe-all --dry-run` |
+| Check transcription quota | `python3 plaud_client.py quota` |
+| Check transcription status | `python3 plaud_client.py status` |
 
 ## Common Patterns
 
@@ -163,6 +169,46 @@ python3 plaud_client.py list --json | jq -r '.[].id'
 python3 plaud_client.py details <file_id> --json | jq -r '.data.trans_result.segments[].text' | tr '\n' ' '
 ```
 
+### Transcribe a Recording
+
+Two-step flow (handled automatically by the client):
+1. PATCH file config with transcription settings
+2. POST to trigger transcription + AI summary
+
+```bash
+# Transcribe a single file with defaults (auto language, Adaptive Summary, Claude Sonnet)
+python3 plaud_client.py transcribe <file_id>
+
+# Transcribe with specific language and model
+python3 plaud_client.py transcribe <file_id> --language ru --llm claude-sonnet-4.6
+
+# Disable speaker diarization
+python3 plaud_client.py transcribe <file_id> --diarization 0
+```
+
+### Transcribe All Untranscribed Files
+
+```bash
+# Preview what would be transcribed
+python3 plaud_client.py transcribe-all --dry-run
+
+# Transcribe all with 2s delay between requests (default)
+python3 plaud_client.py transcribe-all
+
+# Transcribe all with custom delay
+python3 plaud_client.py transcribe-all --delay 5
+```
+
+### Check Quota and Status
+
+```bash
+# Check remaining transcription quota
+python3 plaud_client.py quota
+
+# Check transcription processing status
+python3 plaud_client.py status
+```
+
 ## Error Handling
 
 | Error | Cause | Fix |
@@ -190,6 +236,10 @@ Key endpoints used by plaud_client.py:
 - `GET /file/detail/{file_id}` - Get file details with transcript
 - `GET /file/download/{file_id}` - Download MP3 audio
 - `GET /filetag/` - Get file tags/folders
+- `PATCH /file/{file_id}` - Update file config (transcription settings)
+- `POST /ai/transsumm/{file_id}` - Trigger transcription + AI summary
+- `GET /ai/trans-status` - Check transcription processing status
+- `GET /user/stat/transcription/quota` - Check remaining quota
 
 ## Included Files
 
